@@ -1,0 +1,4 @@
+services:
+  cvat_ui:
+    volumes:
+      - ./cvat-ui/dist:/usr/share/nginx/html:ro
