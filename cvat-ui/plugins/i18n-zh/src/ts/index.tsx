@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import dict from './dict';
+import patterns from './patterns';
 
 const TRANSLATABLE_ATTRIBUTES = ['placeholder', 'title', 'aria-label'];
 const SKIPPED_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'CODE', 'PRE']);
@@ -16,7 +17,27 @@ function lookup(text: string): string | undefined {
     if (!key) {
         return undefined;
     }
-    return Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : undefined;
+    if (Object.prototype.hasOwnProperty.call(dict, key)) {
+        return dict[key];
+    }
+    return lookupPattern(key);
+}
+
+function lookupPattern(normalizedText: string): string | undefined {
+    for (const { pattern, replacement } of patterns) {
+        const match = normalizedText.match(pattern);
+        if (!match) {
+            continue;
+        }
+        if (typeof replacement === 'function') {
+            return replacement(match);
+        }
+        return match.slice(1).reduce<string>(
+            (result, group, index) => result.replace(`$${index + 1}`, group),
+            replacement,
+        );
+    }
+    return undefined;
 }
 
 function translateTextNode(node: Text): void {
